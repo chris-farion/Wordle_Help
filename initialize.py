@@ -12,11 +12,10 @@ class Wordle:
         self.scores = normalize(letter_counts,mean,stdev)
         COMMANDS = [
                 Command(["we","exit"],0,0,0,"Exit the current screen",self.quit),
-                Command(["<word> <result>"],0,0,0,"Eliminate words using (Y)es, (N)o, and (W)rong",self.eliminate),
                 Command(["reset"],0,0,0,"Reset the current word list",self.reset),
                 Command(["rand","random"],0,0,0,"Display a random word from the current list",self.random),
                 Command(["sts","status"],0,0,0,"Display the current word list",self.status),
-                Command(["play"],0,0,["p"],"Play Wordle with a random word",self.play),
+                Command(["play"],0,0,["<word>"],"Play Wordle with a random word",self.play),
                 Command(["?"],0,0,["#","str"],"Suggest words from a full and current list",self.suggest),
                 Command(["help"],0,0,0,"Help menu",self.help),
         ]
@@ -88,17 +87,27 @@ class Wordle:
             print(f"{response_str}")
         self.screen_num -= 1
     def eliminate(self):
-        pass
+        try:
+            schedule,duplicates = scheduler(*inp)
+            self.active_words = exe(self.active_words,schedule,duplicates)
+        except TypeError as e:
+            print("Error code ->", e)
     def loop(self):
         while (self.screen_num): #Exit when the screen number is 0
-            #user_input = input(f"{self.screen_num}> ")
-            user_input = input(f"wrd > ")
-            user_input_stripped = user_input.strip()
-            components = user_input_stripped.split(' ')
-            if components != ['']:
-                self.exe_command(*components)
+            components = self.get_user_input()
+            self.exe_command(*components)
+    def get_user_input(self):
+        user_input = input(f"wrd > ")
+        user_input_stripped = user_input.strip()
+        components = user_input_stripped.split(' ')
+        ret_list = []
+        for component in components:
+            if component != "":
+                ret_list.append(component)
+        return ret_list
     def exe_command(self,*inp):
         number_of_words = len(inp)
+        keywords = self.get_cmd_keywords()
         for command in self.cmd:
             if inp[0] in command.keywords:
                 if number_of_words > 1:
@@ -108,13 +117,25 @@ class Wordle:
                 else:
                     command.function()
                     return
-        for word in inp:
-            # TODO input checker
-            if len(word) != WORDLE_LENGTH:
-                print(f"Not a word with a length of {WORDLE_LENGTH}")
+        for index,word in enumerate(inp):
+            if index == 0 and len(word) != WORDLE_LENGTH:
+                print("Try again.")
                 return
+            if index == 1:
+                for letter in word:
+                    if letter not in ['n','w','y']:
+                        print("Wrong result string")
+                        return
+        if number_of_words < 2:
+            print(f"Try again.")
+            return
         try:
             schedule,duplicates = scheduler(*inp)
             self.active_words = exe(self.active_words,schedule,duplicates)
         except TypeError as e:
             print("Error code ->", e)
+    def get_cmd_keywords(self):
+        keywords_list = []
+        for command in self.cmd:
+            keywords_list.extend(command.keywords)
+        return keywords_list
