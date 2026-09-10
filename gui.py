@@ -6,13 +6,12 @@ from tkinter import font as tkfont
 #  None  → Yellow (wrong position) → Green (correct) → loop
 # ─────────────────────────────────────────────
 TILE_STATES = [
-    {"bg": "#121213", "fg": "#ffffff", "label": "?"},   # 0 - Unknown
-    {"bg": "#b59f3b", "fg": "#ffffff", "label": "W"},   # 1 - Wrong position
-    {"bg": "#538d4e", "fg": "#ffffff", "label": "Y"},   # 2 - Correct
-    {"bg": "#3a3a3c", "fg": "#ffffff", "label": "N"},   # 3 - Not in word
+    {"bg": "#3a3a3c", "fg": "#ffffff", "label": "N"},   # 0 - Not in word
+    {"bg": "#f5793a", "fg": "#ffffff", "label": "Y"},   # 1 - Correct
+    {"bg": "#85c0f9", "fg": "#ffffff", "label": "W"},   # 2 - Wrong position
 ]
 
-RESULT_MAP = {0: "?", 1: "w", 2: "y", 3: "n"}          # maps state → Wordle result char
+RESULT_MAP = {0: "n", 1: "y", 2: "w"}          # maps state → Wordle result char
 
 BG_DARK    = "#121213"
 BG_PANEL   = "#1a1a1b"
@@ -64,6 +63,8 @@ class TileColumn:
         self.entry.bind("<FocusIn>",  self._on_focus_in)
         self.entry.bind("<FocusOut>", self._on_focus_out)
         self.entry.bind("<BackSpace>", self._on_backspace)
+        self.entry.bind("<Left>", lambda e: (self.app.retreat_focus(self.index), "break"))
+        self.entry.bind("<Right>", lambda e: (self.app.advance_focus(self.index), "break"))
 
         # ── Color state label ────────────────────────────────────────
         self.state_label = tk.Label(
@@ -139,7 +140,8 @@ class WordleSolverGUI:
 
     def __init__(self, root):
         self.root = root
-        self.root.title("Wordle Solver")
+        self.root.title("Christopher Farion Wordle Solver")
+        #self.root.configure(bg=BG_DARK)
         self.root.configure(bg=BG_DARK)
         self.root.resizable(False, False)
 
