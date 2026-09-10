@@ -65,6 +65,8 @@ class TileColumn:
         self.entry.bind("<BackSpace>", self._on_backspace)
         self.entry.bind("<Left>", lambda e: (self.app.retreat_focus(self.index), "break"))
         self.entry.bind("<Right>", lambda e: (self.app.advance_focus(self.index), "break"))
+        self.entry.bind("<Up>", lambda e: (self._cycle_up(), "break"))
+        self.entry.bind("<Down>", lambda e: (self._cycle_down(), "break"))
 
         # ── Color state label ────────────────────────────────────────
         self.state_label = tk.Label(
