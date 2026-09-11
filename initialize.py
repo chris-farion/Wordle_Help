@@ -1,7 +1,7 @@
 from Wordle import *
 
 class Wordle:
-    def __init__(self):
+    def __init__(self,entry):
         self.all_words = load_5_letter_words()
         self.active_words = load_5_letter_words()
         self.avail_letters = Available_Letters()
@@ -21,7 +21,8 @@ class Wordle:
         ]
         self.cmd = COMMANDS
         self.screen_num = 1
-        self.loop()
+        if entry == "terminal":
+            self.loop()
     def quit(self):
         self.screen_num -= 1
     def help(self):

@@ -1,5 +1,7 @@
 import tkinter as tk
 from tkinter import font as tkfont
+from initialize import *
+from Wordle import *
 
 # ─────────────────────────────────────────────
 #  COLOR CYCLE FOR EACH TILE
@@ -143,7 +145,6 @@ class WordleSolverGUI:
     def __init__(self, root):
         self.root = root
         self.root.title("Christopher Farion Wordle Solver")
-        #self.root.configure(bg=BG_DARK)
         self.root.configure(bg=BG_DARK)
         self.root.resizable(False, False)
 
@@ -151,6 +152,7 @@ class WordleSolverGUI:
         self._build_tile_row()
         self._build_enter_button()
         self._build_panels()
+        self.wrd = Wordle("gui")
 
     # ── Header ────────────────────────────────────────────────────────
     def _build_header(self):
@@ -271,6 +273,9 @@ class WordleSolverGUI:
         # self.active_words    = exe(self.active_words, schedule, duplicates)
         # suggestions          = suggest_words(self.active_words)
         # self._write_suggestions([node.word for node in suggestions])
+        self.wrd.exe_command(f"{word.lower()}", f"{result}")
+        suggestions = self.wrd.suggest()
+        self._write_suggestions([node.word for node in suggestions])
 
         # Placeholder feedback
         self._write_suggestions([f"({word} recorded — solver not yet wired)"])
