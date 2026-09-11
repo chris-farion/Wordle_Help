@@ -146,13 +146,14 @@ class WordleSolverGUI:
         self.root = root
         self.root.title("Christopher Farion Wordle Solver")
         self.root.configure(bg=BG_DARK)
-        self.root.resizable(False, False)
+        self.root.resizable(True, True)
         self.root.bind("<Return>", lambda e: self._on_enter())
 
         self._build_header()
         self._build_tile_row()
         self._build_enter_button()
         self._build_reset_button()
+        self._build_rand_button()
         self._build_panels()
         self.wrd = Wordle("gui")
 
@@ -181,7 +182,7 @@ class WordleSolverGUI:
         tile_row = tk.Frame(wrapper, bg=BG_DARK)
         tile_row.pack()
 
-        self.tiles = [TileColumn(tile_row, i, self) for i in range(5)]
+        self.tiles = [TileColumn(tile_row, i, self) for i in range(WORDLE_LENGTH)]
 
     # ── Enter button ──────────────────────────────────────────────────
     def _build_enter_button(self):
@@ -190,7 +191,7 @@ class WordleSolverGUI:
         tk.Button(
             btn_frame,
             text="  ENTER  ",
-            bg=ACCENT, fg=TEXT_MAIN,
+            bg=ACCENT, fg=ACCENT,
             font=tkfont.Font(family="Helvetica", size=12, weight="bold"),
             relief=tk.FLAT, cursor="hand2",
             padx=10, pady=6,
@@ -204,11 +205,25 @@ class WordleSolverGUI:
         tk.Button(
             btn_frame,
             text="  RESET  ",
-            bg=ACCENT, fg=TEXT_MAIN,
+            bg=ACCENT, fg=ACCENT,
             font=tkfont.Font(family="Helvetica", size=12, weight="bold"),
             relief=tk.FLAT, cursor="hand2",
             padx=10, pady=6,
             command=self._on_reset,
+        ).pack()
+
+    # ── Rand button ──────────────────────────────────────────────────
+    def _build_rand_button(self):
+        btn_frame = tk.Frame(self.root, bg=BG_DARK, pady=6)
+        btn_frame.pack()
+        tk.Button(
+            btn_frame,
+            text="  RAND  ",
+            bg=ACCENT, fg=ACCENT,
+            font=tkfont.Font(family="Helvetica", size=12, weight="bold"),
+            relief=tk.FLAT, cursor="hand2",
+            padx=10, pady=6,
+            command=self._on_rand,
         ).pack()
 
     # ── Bottom panels ─────────────────────────────────────────────────
@@ -256,8 +271,25 @@ class WordleSolverGUI:
         )
         self.suggest_box.pack(fill=tk.BOTH, expand=True, pady=(4, 0))
 
-        # Seed suggestions panel with placeholder
-        #self._write_suggestions(["CRANE", "SLATE", "AUDIO", "RAISE", "STARE", "AROSE", "TALES", "SNARE", "LEAST", "IRATE", "STALE", "LEARN"])
+        # ── Status words (current) ───────────────────────────────────
+        current = tk.Frame(panels, bg=BG_PANEL, padx=8, pady=8)
+        current.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+        tk.Label(
+            current, text="Current Words",
+            bg=BG_PANEL, fg=TEXT_DIM,
+            font=tkfont.Font(family="Helvetica", size=9),
+            anchor="w",
+        ).pack(fill=tk.X)
+
+        self.current_box = tk.Text(
+            current, width=20, height=14,
+            bg=BG_INPUT, fg=ACCENT,
+            font=tkfont.Font(family="Courier", size=11, weight="bold"),
+            relief=tk.FLAT, state=tk.DISABLED,
+            wrap=tk.NONE,
+        )
+        self.current_box.pack(fill=tk.BOTH, expand=True, pady=(4, 0))
 
     # ── Focus helpers ─────────────────────────────────────────────────
     def advance_focus(self, current_index):
@@ -287,8 +319,8 @@ class WordleSolverGUI:
         mean,stdev = stats(letter_counts)
         self.wrd.stats = [mean,stdev]
         self.wrd.scores = normalize(letter_counts,mean,stdev)
-        suggestions = formulate_tree(self.wrd.all_words,self.wrd.scores,12)
-        suggestions_current = formulate_tree(self.wrd.active_words,self.wrd.scores,12)
+        suggestions = formulate_tree(self.wrd.all_words,self.wrd.scores,8)
+        suggestions_current = formulate_tree(self.wrd.active_words,self.wrd.scores,8)
         sgs = form_top_answers(suggestions.root,[])
         sgc = form_top_answers(suggestions_current.root,[])
         final = []
@@ -297,9 +329,8 @@ class WordleSolverGUI:
         final.extend(sgc)
 
         self._write_suggestions(final)
-
-        # Placeholder feedback
-        #self._write_suggestions([f"({word} recorded — solver not yet wired)"])
+        self._write_current_words([self.wrd.scores])
+        self._write_current_words(self.wrd.active_words)
 
         # Reset tiles for next guess
         for tile in self.tiles:
@@ -310,6 +341,12 @@ class WordleSolverGUI:
         self._write_suggestions("")
         self.wrd.reset()
         self._log(f"Reset\n")
+
+    def _on_rand(self):
+        self._log(f"{self.wrd.random()}\n")
+
+    def _on_status(self):
+        self._write_current_words(f"{self.wrd.active_words()}\n")
 
     # ── Text box helpers ──────────────────────────────────────────────
     def _log(self, message):
@@ -325,6 +362,12 @@ class WordleSolverGUI:
             self.suggest_box.insert(tk.END, f"{word}\n")
         self.suggest_box.config(state=tk.DISABLED)
 
+    def _write_current_words(self, word_list):
+        self.current_box.config(state=tk.NORMAL)
+        self.current_box.delete("1.0", tk.END)
+        for word in word_list:
+            self.current_box.insert(tk.END, f"{word}\n")
+        self.current_box.config(state=tk.DISABLED)
 
 # ── Entry point ───────────────────────────────────────────────────────
 if __name__ == "__main__":

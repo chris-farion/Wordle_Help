@@ -41,6 +41,7 @@ class Wordle:
     def random(self):
         random_index = random.randint(0,len(self.active_words)-1)
         print(f"Random word: {self.active_words[random_index]}")
+        return self.active_words[random_index]
     def suggest(self,*options):
         top = 12 #Default value for suggestions
         if options and options[0].isnumeric():
