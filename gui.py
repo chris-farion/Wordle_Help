@@ -147,10 +147,12 @@ class WordleSolverGUI:
         self.root.title("Christopher Farion Wordle Solver")
         self.root.configure(bg=BG_DARK)
         self.root.resizable(False, False)
+        self.root.bind("<Return>", lambda e: self._on_enter())
 
         self._build_header()
         self._build_tile_row()
         self._build_enter_button()
+        self._build_reset_button()
         self._build_panels()
         self.wrd = Wordle("gui")
 
@@ -193,6 +195,20 @@ class WordleSolverGUI:
             relief=tk.FLAT, cursor="hand2",
             padx=10, pady=6,
             command=self._on_enter,
+        ).pack()
+
+    # ── Reset button ──────────────────────────────────────────────────
+    def _build_reset_button(self):
+        btn_frame = tk.Frame(self.root, bg=BG_DARK, pady=6)
+        btn_frame.pack()
+        tk.Button(
+            btn_frame,
+            text="  RESET  ",
+            bg=ACCENT, fg=TEXT_MAIN,
+            font=tkfont.Font(family="Helvetica", size=12, weight="bold"),
+            relief=tk.FLAT, cursor="hand2",
+            padx=10, pady=6,
+            command=self._on_reset,
         ).pack()
 
     # ── Bottom panels ─────────────────────────────────────────────────
@@ -241,9 +257,7 @@ class WordleSolverGUI:
         self.suggest_box.pack(fill=tk.BOTH, expand=True, pady=(4, 0))
 
         # Seed suggestions panel with placeholder
-        self._write_suggestions(["CRANE", "SLATE", "AUDIO", "RAISE", "STARE",
-                                  "AROSE", "TALES", "SNARE", "LEAST", "IRATE",
-                                  "STALE", "LEARN"])
+        #self._write_suggestions(["CRANE", "SLATE", "AUDIO", "RAISE", "STARE", "AROSE", "TALES", "SNARE", "LEAST", "IRATE", "STALE", "LEARN"])
 
     # ── Focus helpers ─────────────────────────────────────────────────
     def advance_focus(self, current_index):
@@ -268,22 +282,34 @@ class WordleSolverGUI:
         # ── Log the command ───────────────────────────────────────────
         self._log(f"wrd /{word.lower()} /{result}\n")
 
-        # ── TODO: plug your solver in here ───────────────────────────
-        # schedule, duplicates = scheduler(["wrd", f"/{word.lower()}", f"/{result}"])
-        # self.active_words    = exe(self.active_words, schedule, duplicates)
-        # suggestions          = suggest_words(self.active_words)
-        # self._write_suggestions([node.word for node in suggestions])
         self.wrd.exe_command(f"{word.lower()}", f"{result}")
-        suggestions = self.wrd.suggest()
-        self._write_suggestions([node.word for node in suggestions])
+        letter_counts = collect_data(self.wrd.active_words)
+        mean,stdev = stats(letter_counts)
+        self.wrd.stats = [mean,stdev]
+        self.wrd.scores = normalize(letter_counts,mean,stdev)
+        suggestions = formulate_tree(self.wrd.all_words,self.wrd.scores,12)
+        suggestions_current = formulate_tree(self.wrd.active_words,self.wrd.scores,12)
+        sgs = form_top_answers(suggestions.root,[])
+        sgc = form_top_answers(suggestions_current.root,[])
+        final = []
+        final.extend(sgs)
+        final.extend("-")
+        final.extend(sgc)
+
+        self._write_suggestions(final)
 
         # Placeholder feedback
-        self._write_suggestions([f"({word} recorded — solver not yet wired)"])
+        #self._write_suggestions([f"({word} recorded — solver not yet wired)"])
 
         # Reset tiles for next guess
         for tile in self.tiles:
             tile.reset()
         self.tiles[0].entry.focus_set()
+
+    def _on_reset(self):
+        self._write_suggestions("")
+        self.wrd.reset()
+        self._log(f"Reset\n")
 
     # ── Text box helpers ──────────────────────────────────────────────
     def _log(self, message):

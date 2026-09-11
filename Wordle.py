@@ -771,6 +771,15 @@ def get_score(word,scores):
             score += scores["0"]
     return score
 
+def form_top_answers(node,ret_list):
+    if node.right.score != float("-inf"):
+        form_top_answers(node.right,ret_list)
+    if node.score != float("-inf"):
+        ret_list.append(f"{node.word}\t{node.score:0.4f}")
+    if node.left.score != float("-inf"):
+        form_top_answers(node.left,ret_list)
+    return ret_list
+
 def print_top_answers(node):
     if node.right.score != float("-inf"):
         print_top_answers(node.right)
