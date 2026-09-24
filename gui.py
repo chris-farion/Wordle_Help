@@ -61,7 +61,7 @@ class TileColumn:
             highlightbackground=BORDER,
             highlightcolor=ACCENT,
         )
-        self.entry.pack(ipady=10)
+        self.entry.pack(ipadx=10,ipady=10)
         self.entry.bind("<FocusIn>",  self._on_focus_in)
         self.entry.bind("<FocusOut>", self._on_focus_out)
         self.entry.bind("<BackSpace>", self._on_backspace)
@@ -144,17 +144,19 @@ class WordleSolverGUI:
 
     def __init__(self, root):
         self.root = root
-        self.root.title("Christopher Farion Wordle Solver")
+        self.root.title("Christopher Farion's Wordle Solver")
         self.root.configure(bg=BG_DARK)
         self.root.resizable(True, True)
         self.root.bind("<Return>", lambda e: self._on_enter())
+        self.root.bind("<Control-r>", lambda e: self._on_reset())
+        self.root.bind("<Control-z>", lambda e: self._on_rand())
 
+        # Build on top of the root
         self._build_header()
         self._build_tile_row()
-        self._build_enter_button()
-        self._build_reset_button()
-        self._build_rand_button()
+        self._build_buttons()
         self._build_panels()
+        # Wordle logic below
         self.wrd = Wordle("gui")
 
     # ── Header ────────────────────────────────────────────────────────
@@ -184,40 +186,44 @@ class WordleSolverGUI:
 
         self.tiles = [TileColumn(tile_row, i, self) for i in range(WORDLE_LENGTH)]
 
+    # ── Buttons ──────────────────────────────────────────────────
+    def _build_buttons(self):
+        enter_frame = tk.Frame(self.root)
+        enter_frame.pack()
+        self._build_enter_button(enter_frame)
+        others_frame = tk.Frame(self.root)
+        others_frame.pack()
+        self._build_reset_button(others_frame)
+        self._build_rand_button(others_frame)
+
     # ── Enter button ──────────────────────────────────────────────────
-    def _build_enter_button(self):
-        btn_frame = tk.Frame(self.root, bg=BG_DARK, pady=6)
-        btn_frame.pack()
+    def _build_enter_button(self,parent):
         tk.Button(
-            btn_frame,
+            parent,
             text="  ENTER  ",
             bg=ACCENT, fg=ACCENT,
             font=tkfont.Font(family="Helvetica", size=12, weight="bold"),
             relief=tk.FLAT, cursor="hand2",
             padx=10, pady=6,
             command=self._on_enter,
-        ).pack()
+        ).pack(side="left")
 
     # ── Reset button ──────────────────────────────────────────────────
-    def _build_reset_button(self):
-        btn_frame = tk.Frame(self.root, bg=BG_DARK, pady=6)
-        btn_frame.pack()
+    def _build_reset_button(self,parent):
         tk.Button(
-            btn_frame,
+            parent,
             text="  RESET  ",
             bg=ACCENT, fg=ACCENT,
             font=tkfont.Font(family="Helvetica", size=12, weight="bold"),
             relief=tk.FLAT, cursor="hand2",
             padx=10, pady=6,
             command=self._on_reset,
-        ).pack()
+        ).pack(side="left")
 
     # ── Rand button ──────────────────────────────────────────────────
-    def _build_rand_button(self):
-        btn_frame = tk.Frame(self.root, bg=BG_DARK, pady=6)
-        btn_frame.pack()
+    def _build_rand_button(self,parent):
         tk.Button(
-            btn_frame,
+            parent,
             text="  RAND  ",
             bg=ACCENT, fg=ACCENT,
             font=tkfont.Font(family="Helvetica", size=12, weight="bold"),
@@ -232,64 +238,73 @@ class WordleSolverGUI:
         panels.pack(fill=tk.BOTH, expand=True)
 
         # ── Command history (left) ────────────────────────────────────
-        left = tk.Frame(panels, bg=BG_PANEL, padx=8, pady=8)
-        left.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 8))
+        row1 = tk.Frame(panels)
+        row1.pack(side=tk.TOP)
+        #left = tk.Frame(panels, bg=BG_PANEL, padx=8, pady=8)
+        #left.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 8))
+        tk.Label(row1,text="Current List of Words").pack()
+        self.current_words = tk.Text(
+            row1, width=28, height=14,
+            bg=BG_INPUT, fg=TEXT_MAIN,
+            font=tkfont.Font(family="Courier", size=10),
+            relief=tk.FLAT, state=tk.DISABLED,
+            wrap=tk.WORD,
+        )
+        self.current_words.pack(fill=tk.BOTH, expand=True, pady=(4, 0))
+
+        row2 = tk.Frame(panels)
+        row2.pack(side=tk.LEFT)
 
         tk.Label(
-            left, text="Command History",
+            row2, text="Command History",
             bg=BG_PANEL, fg=TEXT_DIM,
             font=tkfont.Font(family="Helvetica", size=9),
             anchor="w",
         ).pack(fill=tk.X)
 
         self.history_box = tk.Text(
-            left, width=28, height=14,
+            row2, width=28, height=14,
             bg=BG_INPUT, fg=TEXT_MAIN,
             font=tkfont.Font(family="Courier", size=10),
             relief=tk.FLAT, state=tk.DISABLED,
             wrap=tk.WORD,
         )
-        self.history_box.pack(fill=tk.BOTH, expand=True, pady=(4, 0))
+        self.history_box.pack(fill=tk.BOTH, expand=True, pady=(4, 0), side=tk.LEFT)
 
         # ── Suggested words (right) ───────────────────────────────────
-        right = tk.Frame(panels, bg=BG_PANEL, padx=8, pady=8)
-        right.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-
         tk.Label(
-            right, text="Suggested Words",
+            row2, text="Suggested Words",
             bg=BG_PANEL, fg=TEXT_DIM,
             font=tkfont.Font(family="Helvetica", size=9),
             anchor="w",
         ).pack(fill=tk.X)
 
         self.suggest_box = tk.Text(
-            right, width=20, height=14,
+            row2, width=20, height=14,
             bg=BG_INPUT, fg=ACCENT,
             font=tkfont.Font(family="Courier", size=11, weight="bold"),
             relief=tk.FLAT, state=tk.DISABLED,
             wrap=tk.NONE,
         )
-        self.suggest_box.pack(fill=tk.BOTH, expand=True, pady=(4, 0))
+        self.suggest_box.pack(fill=tk.BOTH, expand=True, pady=(4, 0), side=tk.LEFT)
 
         # ── Status words (current) ───────────────────────────────────
-        current = tk.Frame(panels, bg=BG_PANEL, padx=8, pady=8)
-        current.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
         tk.Label(
-            current, text="Current Words",
+            row2, text="Letter Scores",
             bg=BG_PANEL, fg=TEXT_DIM,
             font=tkfont.Font(family="Helvetica", size=9),
             anchor="w",
         ).pack(fill=tk.X)
 
-        self.current_box = tk.Text(
-            current, width=20, height=14,
+        self.letters_box = tk.Text(
+            row2, width=20, height=14,
             bg=BG_INPUT, fg=ACCENT,
             font=tkfont.Font(family="Courier", size=11, weight="bold"),
             relief=tk.FLAT, state=tk.DISABLED,
             wrap=tk.NONE,
         )
-        self.current_box.pack(fill=tk.BOTH, expand=True, pady=(4, 0))
+        self.letters_box.pack(fill=tk.BOTH, expand=True, pady=(4, 0), side=tk.LEFT)
 
     # ── Focus helpers ─────────────────────────────────────────────────
     def advance_focus(self, current_index):
@@ -329,8 +344,8 @@ class WordleSolverGUI:
         final.extend(sgc)
 
         self._write_suggestions(final)
-        self._write_current_words([self.wrd.scores])
-        self._write_current_words(self.wrd.active_words)
+        self._write_letter_scores(self.wrd.scores)
+        self._write_current_words(merge_sort(self.wrd.active_words))
 
         # Reset tiles for next guess
         for tile in self.tiles:
@@ -338,9 +353,11 @@ class WordleSolverGUI:
         self.tiles[0].entry.focus_set()
 
     def _on_reset(self):
-        self._write_suggestions("")
-        self.wrd.reset()
         self._log(f"Reset\n")
+        self._write_suggestions("")
+        self._write_current_words(["Full list ready..."])
+        self._write_letter_scores(["Letter scores await..."])
+        self.wrd.reset()
 
     def _on_rand(self):
         self._log(f"{self.wrd.random()}\n")
@@ -363,14 +380,27 @@ class WordleSolverGUI:
         self.suggest_box.config(state=tk.DISABLED)
 
     def _write_current_words(self, word_list):
-        self.current_box.config(state=tk.NORMAL)
-        self.current_box.delete("1.0", tk.END)
+        self.current_words.config(state=tk.NORMAL)
+        self.current_words.delete("1.0", tk.END)
         for word in word_list:
-            self.current_box.insert(tk.END, f"{word}\n")
-        self.current_box.config(state=tk.DISABLED)
+            self.current_words.insert(tk.END, f"{word}\n")
+        self.current_words.config(state=tk.DISABLED)
 
+    def _write_letter_scores(self, word_list):
+        if word_list == ["Letter scores await..."]:
+            self.letters_box.insert(tk.END, f"Letter scores await...")
+            return
+        self.letters_box.config(state=tk.NORMAL)
+        self.letters_box.delete("1.0", tk.END)
+        dict_sorted = dict(sorted(word_list.items(), key=lambda item: item[1],reverse=True))
+        for key,value in dict_sorted.items():
+            self.letters_box.insert(tk.END, f"{key} - {value}\n")
+        self.letters_box.config(state=tk.DISABLED)
 # ── Entry point ───────────────────────────────────────────────────────
 if __name__ == "__main__":
     root = tk.Tk()
     app  = WordleSolverGUI(root)
     root.mainloop()
+
+# abcdeifghjiklmnopqrstuvwyz
+# iklmno

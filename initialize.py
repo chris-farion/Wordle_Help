@@ -55,7 +55,8 @@ class Wordle:
             print(f"{options[0]} = {score}")
             return
         print(f"Mean:    {mean:0.4f}\nStdev.P: {stdev:0.4f}")
-        print(f"{self.scores}")
+        dict_sorted = dict(sorted(self.scores.items(), key=lambda item: item[1],reverse=True))
+        print(f"{dict_sorted}")
         suggestions = formulate_tree(self.all_words,self.scores,top)
         suggestions_from_current = formulate_tree(self.active_words,self.scores,top)
         print_top_answers(suggestions.root)
