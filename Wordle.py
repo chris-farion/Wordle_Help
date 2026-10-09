@@ -522,6 +522,9 @@ def no(word_bank, schedule, duplicate_dict, positions):
     letter = schedule.letter
     remaining_positions = positions
     num_in_answer = duplicate_dict[letter].present
+    # To avoid checking duplicate letters with all NO
+    if duplicate_dict[letter].count == 0:
+        return word_bank
     if num_in_answer != 0:
         duplicate_with_wrong = wrong_exception(schedule)
         if duplicate_with_wrong:
@@ -531,6 +534,9 @@ def no(word_bank, schedule, duplicate_dict, positions):
         first,last = find_range(word_bank,letter, position)
         word_bank = exclude_range(word_bank,first,last)
         print(f"{letter.upper()} - [:{first})[{last}:) @ {position+1}")
+    # To avoid checking duplicate letters with all NO
+    if duplicate_dict[letter].present == 0:
+        duplicate_dict[letter].count = 0
     return word_bank
 
 def wrong_exception(node):
