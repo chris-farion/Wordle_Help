@@ -14,8 +14,8 @@ class Wordle:
                 Command(["we","exit"],0,0,0,"Exit the current screen",self.quit),
                 Command(["reset"],0,0,0,"Reset the current word list",self.reset),
                 Command(["rand","random"],0,0,0,"Display a random word from the current list",self.random),
-                Command(["sts","status"],0,0,0,"Display the current word list",self.status),
-                Command(["play"],0,0,["<word>"],"Play Wordle with a random word",self.play),
+                Command(["sts","status","ls"],0,0,0,"Display the current word list",self.status),
+                Command(["play"],0,0,["p"],"Play Wordle with a random word",self.play),
                 Command(["?"],0,0,["#","str"],"Suggest words from a full and current list",self.suggest),
                 Command(["help"],0,0,0,"Help menu",self.help),
         ]
@@ -120,21 +120,14 @@ class Wordle:
                 else:
                     command.function()
                     return
-        for index,word in enumerate(inp):
-            if index == 0 and len(word) != WORDLE_LENGTH:
-                print("Try again.")
+        for word in inp:
+            # TODO: input checker
+            if len(word) != WORDLE_LENGTH:
+                print(f"Not a word with a length of {WORDLE_LENGTH}")
                 return
-            if index == 1:
-                for letter in word:
-                    if letter not in ['n','w','y']:
-                        print("Wrong result string")
-                        return
-        if number_of_words < 2:
-            print(f"Try again.")
-            return
         try:
-            schedule,duplicates = scheduler(*inp)
-            self.active_words = exe(self.active_words,schedule,duplicates)
+            schedule,duplicates,non_yes = scheduler(*inp)
+            self.active_words = exe(self.active_words,schedule,duplicates,non_yes)
         except TypeError as e:
             print("Error code ->", e)
     def get_cmd_keywords(self):

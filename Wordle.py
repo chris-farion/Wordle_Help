@@ -15,6 +15,15 @@ YES_RESULT = 'y'
 
 WORDLE_LENGTH = 5
 
+ARRAY_LETTER_POS = 0
+ARRAY_LETTER_CHAR = 1
+ARRAY_LETTER_RESULT = 2
+
+DUPLICATE_INFO = 0
+NUM_IN_GUESS = 0
+NUM_IN_RESULT = 1
+WRONG_WITHIN_LETTER = 2
+
 class Command:
     def __init__(self,keywords,input,output,options,description,function=0):
         self.keywords = keywords
@@ -49,6 +58,10 @@ class Wordle_Node:
         if self.count != self.present:
             difference_between_count_and_presence = True
         return difference_between_count_and_presence
+
+class Letter:
+    def __init__(self,pos_in_guess,letter,result):
+        self.info = [pos_in_guess,letter,result]
 
 class Rank_Node:
     def __init__(self, word="",score=float("-inf")):
@@ -510,33 +523,46 @@ def find_range(words,letter,position):
     return return_lower,return_upper
 
 def yes(word_bank, schedule, duplicate_dict):
-    letter = schedule.letter
-    position = schedule.pos
-    word_bank = merge_sort_position(word_bank,position)
-    first,last = find_range(word_bank, letter, position)
-    word_bank = include_range(word_bank,first,last)
-    print(f"{letter.upper()} - [{first}:{last}) @ {position+1}")
+    for yes_letter in schedule:
+        index = yes_letter.info[ARRAY_LETTER_POS]
+        letter = yes_letter.info[ARRAY_LETTER_CHAR]
+        word_bank = merge_sort_position(word_bank,index)
+        first,last = find_range(word_bank, letter, index)
+        word_bank = include_range(word_bank,first,last)
+        #print(f"{letter.upper()} - [{first}:{last}) @ {index+1}")
+        print(f"{letter.upper()} - Y @ {index+1}")
     return word_bank
 
 def no(word_bank, schedule, duplicate_dict, positions):
-    letter = schedule.letter
-    remaining_positions = positions
-    num_in_answer = duplicate_dict[letter].present
-    # To avoid checking duplicate letters with all NO
-    if duplicate_dict[letter].count == 0:
-        return word_bank
-    if num_in_answer != 0:
-        duplicate_with_wrong = wrong_exception(schedule)
-        if duplicate_with_wrong:
-            remaining_positions = [schedule.pos]
-    for position in remaining_positions:
-        word_bank = merge_sort_position(word_bank,position)
-        first,last = find_range(word_bank,letter, position)
-        word_bank = exclude_range(word_bank,first,last)
-        print(f"{letter.upper()} - [:{first})[{last}:) @ {position+1}")
-    # To avoid checking duplicate letters with all NO
-    if duplicate_dict[letter].present == 0:
-        duplicate_dict[letter].count = 0
+    for pos in positions:
+        print(f"Start eliminating @ {pos+1}")
+        word_bank = merge_sort_position(word_bank,pos)
+        #Go through NOs first
+        for each_no in schedule[NO_RESULT]:
+            letter = each_no.info[ARRAY_LETTER_CHAR]
+            num_in_guess = duplicate_dict[letter][DUPLICATE_INFO][NUM_IN_GUESS]
+            num_in_result = duplicate_dict[letter][DUPLICATE_INFO][NUM_IN_RESULT]
+            wrong_in_letter = duplicate_dict[letter][DUPLICATE_INFO][WRONG_WITHIN_LETTER]
+            if num_in_result != 0 and wrong_in_letter:
+                if each_no.info[ARRAY_LETTER_POS] != pos:
+                    continue
+            first,last = find_range(word_bank,letter, pos)
+            word_bank = exclude_range(word_bank,first,last)
+            #print(f"{letter.upper()} - [:{first})[{last}:)")
+            print(f"{letter.upper()} - N @ {pos + 1}")
+        #Go through WRONGs next
+        for each_wrong in schedule[WRONG_RESULT]:
+            letter = each_wrong.info[ARRAY_LETTER_CHAR]
+            num_in_guess = duplicate_dict[letter][DUPLICATE_INFO][NUM_IN_GUESS]
+            num_in_result = duplicate_dict[letter][DUPLICATE_INFO][NUM_IN_RESULT]
+            wrong_in_letter = duplicate_dict[letter][DUPLICATE_INFO][WRONG_WITHIN_LETTER]
+            if num_in_result != 0 and wrong_in_letter:
+                if each_wrong.info[ARRAY_LETTER_POS] != pos:
+                    continue
+            first,last = find_range(word_bank,letter, pos)
+            word_bank = exclude_range(word_bank,first,last)
+            #print(f"{letter.upper()} - [:{first})[{last}:)")
+            print(f"{letter.upper()} - N @ {pos + 1}")
     return word_bank
 
 def wrong_exception(node):
@@ -547,26 +573,25 @@ def wrong_exception(node):
             guess_contains_wrong = True
     return guess_contains_wrong
 
-def wrong(word_bank, schedule, duplicate_dict):
-    letter = schedule.letter
-    position = schedule.pos
-    word_count = len(word_bank)
-    word_bank = merge_sort_position(word_bank,position)
-    first,last = find_range(word_bank,letter, position)
-    print(f"{letter.upper()} - [:{first})[{last}:) @ {position+1}")
-    word_bank = exclude_range(word_bank,first,last)
-    temp = []
-    duplicate_catch = duplicate_dict[letter].diff()
-    if duplicate_catch:
-        for word in word_bank:
-            if word.count(letter) == duplicate_dict[letter].present:
-                temp.append(word)
-        word_bank = temp
-    else:
-        for word in word_bank:
-            if word.count(letter) >= duplicate_dict[letter].present:
-                temp.append(word)
-        word_bank = temp
+def wrong(word_bank, schedule, duplicate_dict, non_yes):
+    for each_wrong in schedule[WRONG_RESULT]:
+        letter = each_wrong.info[1]
+        print(f"Searching {letter.upper()} in remaining words...")
+        num_in_guess = duplicate_dict[letter][DUPLICATE_INFO][NUM_IN_GUESS]
+        num_in_result = duplicate_dict[letter][DUPLICATE_INFO][NUM_IN_RESULT]
+        duplicate_catch = num_in_guess == num_in_result
+        wrong_in_letter = duplicate_dict[letter][DUPLICATE_INFO][WRONG_WITHIN_LETTER]
+        temp = []
+        if duplicate_catch:
+            for word in word_bank:
+                if word.count(letter) == num_in_result:
+                    temp.append(word)
+            word_bank = temp
+        else:
+            for word in word_bank:
+                if word.count(letter) >= num_in_result:
+                    temp.append(word)
+            word_bank = temp
     return word_bank
 
 def scheduler(*components):
@@ -574,54 +599,33 @@ def scheduler(*components):
     wordle_result = components[1].lower()
     if not len(wordle_word) == len(wordle_result):
         return
-    schedule, duplicates = create_schedule_and_duplicates(wordle_word,wordle_result)
-    return schedule, duplicates
+    schedule, duplicates, non_yes = create_schedule_and_duplicates(wordle_word,wordle_result)
+    return schedule, duplicates, non_yes
 
 def create_schedule_and_duplicates(guess,result):
-    yes_dummy = Wordle_Node()
-    no_dummy = Wordle_Node()
-    wrong_dummy = Wordle_Node()
-    yCurrent = yes_dummy
-    nCurrent = no_dummy
-    wCurrent = wrong_dummy
+    order = {YES_RESULT:[],NO_RESULT:[],WRONG_RESULT:[]}
     duplicates = {}
+    non_yes_positions = []
     for index,letter in enumerate(guess):
+        temp = Letter(index, letter, result[index])
         if letter not in duplicates:
-            duplicates[letter] = Wordle_Node(letter)
-            if result[index] != NO_RESULT:
-                duplicates[letter].present += 1
+            temp_info = [1,0,False]
+            if result[index] is not NO_RESULT:
+                temp_info[1] += 1
+            if result[index] is WRONG_RESULT:
+                temp_info[2] = True
+            duplicates[letter] = [temp_info,temp]
         else:
-            duplicates[letter].count = duplicates[letter].count + 1
-            if result[index] != NO_RESULT:
-                duplicates[letter].present = duplicates[letter].present + 1
-        #Start creating the schedule...
-        if result[index] == YES_RESULT:
-            yCurrent.next = Wordle_Node()
-            yCurrent = yCurrent.next
-            yCurrent.letter = letter
-            yCurrent.val = YES_RESULT
-            yCurrent.pos = index
-        elif result[index] == NO_RESULT:
-            nCurrent.next = Wordle_Node()
-            nCurrent = nCurrent.next
-            nCurrent.letter = letter
-            nCurrent.val = NO_RESULT
-            nCurrent.pos = index
-        elif result[index] == WRONG_RESULT:
-            wCurrent.next = Wordle_Node()
-            wCurrent = wCurrent.next
-            wCurrent.letter = letter
-            wCurrent.val = WRONG_RESULT
-            wCurrent.pos = index
-        else:
-            pass
-    start_node = link_nodes_for_schedule(yes_dummy,no_dummy,wrong_dummy,yCurrent,nCurrent,wCurrent)
-    copy_over = start_node
-    while copy_over.has_next():
-        copy_over = copy_over.next
-        copy_over.present = duplicates[copy_over.letter].present
-        copy_over.count = duplicates[copy_over.letter].count
-    return start_node, duplicates
+            duplicates[letter][DUPLICATE_INFO][NUM_IN_GUESS] += 1
+            if result[index] is not NO_RESULT:
+                duplicates[letter][DUPLICATE_INFO][NUM_IN_RESULT] += 1
+            if result[index] is WRONG_RESULT:
+                duplicates[letter][DUPLICATE_INFO][WRONG_WITHIN_LETTER] = True
+            duplicates[letter].append(temp)
+        order[result[index]].append(temp)
+        if result[index] != YES_RESULT:
+            non_yes_positions.append(index)
+    return order, duplicates, non_yes_positions
 
 def link_nodes_for_schedule(yes_dummy,no_dummy,wrong_dummy,yCurrent,nCurrent,wCurrent):
     yes_exists = yes_dummy.has_next()
@@ -640,18 +644,13 @@ def link_nodes_for_schedule(yes_dummy,no_dummy,wrong_dummy,yCurrent,nCurrent,wCu
         queue[i+1].next = queue[i+2].next
     return start_node
 
-def exe(words,schedule,duplicates):
-    positions = remaining_indices(schedule)
-    while schedule.has_next():
-        schedule = schedule.next
-        if schedule.val == YES_RESULT:
-            words = yes(words,schedule, duplicates)
-        elif schedule.val == NO_RESULT:
-            words = no(words,schedule, duplicates, positions)
-        elif schedule.val == WRONG_RESULT:
-            words = wrong(words,schedule, duplicates)
-        else:
-            pass
+def exe(words,schedule,duplicates,non_yes):
+    yes_array = schedule.pop(YES_RESULT)
+    if len(yes_array) != 0:
+        words = yes(words,yes_array,duplicates)
+    del yes_array
+    words = no(words,schedule,duplicates,non_yes)
+    words = wrong(words,schedule,duplicates,non_yes)
     return words
 
 def exe_letters(avail,schedule,duplicates):
@@ -727,28 +726,6 @@ def formulate_tree(input,scores,top):
     tree = Blue_Gold_Tree()
     for word in input:
         score = get_score(word,scores)
-        if tree.nodes < top:
-            tree += Rank_Node(word,score)
-        else:
-            lowest_score = tree._in_order_successor(tree.root)
-            if score > lowest_score.score:
-                tree -= lowest_score
-                tree += Rank_Node(word,score)
-    return tree
-
-def formulate_tree_original(input,scores,top):
-    tree = Blue_Gold_Tree()
-    for word in input:
-        score = 0
-        partial_dict = {}
-        for letter in word:
-            if letter in scores and letter not in partial_dict:
-                partial_dict[letter] = [letter]
-                score += scores[letter]
-            elif letter in scores and letter in partial_dict:
-                score += scores["0"]
-            else:
-                score += scores["0"]
         if tree.nodes < top:
             tree += Rank_Node(word,score)
         else:
