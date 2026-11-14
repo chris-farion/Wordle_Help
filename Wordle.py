@@ -653,25 +653,6 @@ def exe(words,schedule,duplicates,non_yes):
     words = wrong(words,schedule,duplicates,non_yes)
     return words
 
-def exe_letters(avail,schedule,duplicates):
-    positions = remaining_indices(schedule)
-    while schedule.has_next():
-        schedule = schedule.next
-        if schedule.val == YES_RESULT:
-            avail = avail._y(schedule.pos,schedule.letter)
-        elif schedule.val == NO_RESULT:
-            #num_in_answer = duplicates[schedule.letter].present
-            #if num_in_answer != 0:
-                #duplicate_with_wrong = wrong_exception(schedule)
-                #if duplicate_with_wrong:
-                    #remaining_positions = [schedule.pos]
-            avail = avail
-        elif schedule.val == WRONG_RESULT:
-            avail = avail._w(schedule.pos,schedule.letter)
-        else:
-            pass
-    return avail
-
 def remaining_indices(schedule):
     non_yes_indices = []
     while schedule.has_next():
@@ -765,63 +746,42 @@ def print_top_answers(node):
     if node.left.score != float("-inf"):
         print_top_answers(node.left)
 
-def play_original(word):
-    guess = ""
-    while guess != CMD_EXIT:
-        guess = input(">> ")
-        guess = guess.strip()
-        if guess in CMD_EXIT:
-            return
-        result = result_string(word,guess)
-        #Display result
-        response_str = ""
-        for current_letter in range(len(result)):
-            if result[current_letter].val is YES_RESULT:
-                response_str += f"\033[30;42m{result[current_letter].letter}\033[0m"
-            elif result[current_letter].val is WRONG_RESULT:
-                response_str += f"\033[37;44m{result[current_letter].letter}\033[0m"
-            else:
-                response_str += f"{result[current_letter].letter}"
-        print(f"{response_str}")
-
 def result_string(answer,guess):
-    answer_dictionary = {}
-    for index,letter in enumerate(answer):
-        if letter not in answer_dictionary:
-            answer_dictionary[letter] = [index]
-        else:
-            answer_dictionary[letter].append(index)
-    guess_dictionary = {}
-    result = []
-    for index,letter in enumerate(guess):
-        temp = Wordle_Node(letter,NO_RESULT,index,None)
-        result.append(temp)
-        if letter not in guess_dictionary:
-            guess_dictionary[letter] = [index]
-        else:
-            guess_dictionary[letter].append(index)
+    ret = [NO_RESULT] * 5
+    answer_dictionary = create_dict(answer)
+    guess_dictionary = create_dict(guess)
     #Start processing
     for guess_letter in guess_dictionary.keys():
         if guess_letter in answer_dictionary:
-            #Pass 1
+            #Pass 1 - Find Yeses first
             num_of_letter_correct = 0
             for guess_letter_index in guess_dictionary[guess_letter]:
                 if guess_letter_index in answer_dictionary[guess_letter]:
                     num_of_letter_correct += 1
-                    result[guess_letter_index].val = YES_RESULT
-            #Pass 2
+                    ret[guess_letter_index] = YES_RESULT
+            #Pass 2 - Fill others with Wrong
             answer_iters = len(answer_dictionary[guess_letter])-num_of_letter_correct
             guess_iters = len(guess_dictionary[guess_letter])-num_of_letter_correct
             iters = min(answer_iters,guess_iters)
             current_index = 0
             while iters !=0:
                 guess_index = guess_dictionary[guess_letter][current_index]
-                index_result = result[guess_index].val
+                index_result = ret[guess_index]
                 if index_result is not YES_RESULT:
-                    result[guess_index].val = WRONG_RESULT
+                    ret[guess_index] = WRONG_RESULT
                     iters -= 1
                     current_index += 1
+    result = "".join(ret)
     return result
+
+def create_dict(word):
+    ret = {}
+    for index,letter in enumerate(word):
+        if letter not in ret:
+            ret[letter] = [index]
+        else:
+            ret[letter].append(index)
+    return ret
 
 #test = ["abcdefghijklmnopqrstuvwxyz"] * 5
 #print(test)

@@ -71,7 +71,6 @@ class Wordle:
             word = self.all_words[random_index]
         guess = ""
         while guess != CMD_EXIT:
-            #guess = input(f"{self.screen_num}> ")
             guess = input(f"play> ")
             guess = guess.strip()
             if guess in CMD_EXIT:
@@ -80,13 +79,13 @@ class Wordle:
             result = result_string(word,guess)
             #Display result
             response_str = ""
-            for current_letter in range(len(result)):
-                if result[current_letter].val is YES_RESULT:
-                    response_str += f"\033[30;42m{result[current_letter].letter}\033[0m"
-                elif result[current_letter].val is WRONG_RESULT:
-                    response_str += f"\033[37;44m{result[current_letter].letter}\033[0m"
+            for current_index,current_letter in enumerate(result):
+                if current_letter is YES_RESULT:
+                    response_str += f"\033[30;42m{guess[current_index]}\033[0m"
+                elif current_letter is WRONG_RESULT:
+                    response_str += f"\033[37;44m{guess[current_index]}\033[0m"
                 else:
-                    response_str += f"{result[current_letter].letter}"
+                    response_str += f"{guess[current_index]}"
             print(f"{response_str}")
         self.screen_num -= 1
     def eliminate(self):
