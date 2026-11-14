@@ -5,7 +5,7 @@ from Wordle import *
 
 # ─────────────────────────────────────────────
 #  COLOR CYCLE FOR EACH TILE
-#  None  → Yellow (wrong position) → Green (correct) → loop
+#  None  → Blue (wrong position) → Orange (correct) → loop
 # ─────────────────────────────────────────────
 TILE_STATES = [
     {"bg": "#3a3a3c", "fg": "#ffffff", "label": "N"},   # 0 - Not in word
@@ -137,7 +137,6 @@ class TileColumn:
         self.var.set("")
         self.state = 0
         self._refresh_state()
-
 
 class WordleSolverGUI:
     """Main application window."""

@@ -109,6 +109,8 @@ class Wordle:
         return ret_list
     def exe_command(self,*inp):
         number_of_words = len(inp)
+        if number_of_words == 0:
+            return
         keywords = self.get_cmd_keywords()
         for command in self.cmd:
             if inp[0] in command.keywords:

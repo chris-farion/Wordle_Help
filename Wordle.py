@@ -33,32 +33,6 @@ class Command:
         self.description = description
         self.function = function
 
-class Wordle_Node:
-    def __init__(self, letter=WILDCARD_RESULT, value=WILDCARD_RESULT, position=0, next=None):
-        self.letter = letter
-        self.val = value
-        self.pos = position
-        self.next = next
-        self.count = 1
-        self.present = 0
-    def has_next(self):
-        next_exists = False
-        if self.next is not None:
-            next_exists = True
-        return next_exists
-    def __str__(self):
-        return f"{self.letter}={self.val}@{self.pos}"
-    def disp(self):
-        sign = '>='
-        if self.count != self.present:
-            sign = '='
-        print(f"{self.letter} {sign} {self.present}")
-    def diff(self):
-        difference_between_count_and_presence = False
-        if self.count != self.present:
-            difference_between_count_and_presence = True
-        return difference_between_count_and_presence
-
 class Letter:
     def __init__(self,pos_in_guess,letter,result):
         self.info = [pos_in_guess,letter,result]
@@ -626,23 +600,6 @@ def create_schedule_and_duplicates(guess,result):
         if result[index] != YES_RESULT:
             non_yes_positions.append(index)
     return order, duplicates, non_yes_positions
-
-def link_nodes_for_schedule(yes_dummy,no_dummy,wrong_dummy,yCurrent,nCurrent,wCurrent):
-    yes_exists = yes_dummy.has_next()
-    no_exists = no_dummy.has_next()
-    wrong_exists = wrong_dummy.has_next()
-    start_node = Wordle_Node()
-    queue = []
-    if yes_exists:
-        queue.extend([yes_dummy,yCurrent])
-    if no_exists:
-        queue.extend([no_dummy,nCurrent])
-    if wrong_exists:
-        queue.extend([wrong_dummy,wCurrent])
-    start_node = queue[0]
-    for i in range(0,len(queue)-2,2):
-        queue[i+1].next = queue[i+2].next
-    return start_node
 
 def exe(words,schedule,duplicates,non_yes):
     yes_array = schedule.pop(YES_RESULT)
