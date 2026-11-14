@@ -584,12 +584,12 @@ def wrong(word_bank, schedule, duplicate_dict, non_yes):
         temp = []
         if duplicate_catch:
             for word in word_bank:
-                if word.count(letter) == num_in_result:
+                if word.count(letter) >= num_in_result:
                     temp.append(word)
             word_bank = temp
         else:
             for word in word_bank:
-                if word.count(letter) >= num_in_result:
+                if word.count(letter) == num_in_result:
                     temp.append(word)
             word_bank = temp
     return word_bank
