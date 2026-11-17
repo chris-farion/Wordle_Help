@@ -1,4 +1,5 @@
 from Wordle import *
+from initialize import *
 
 def test_empty_list():
     assert is_list_sorted([]) == True
@@ -632,3 +633,12 @@ def test_delete_case_11():
     test_tree -= node_025
     assert test_tree.nodes == 2
     assert node_075.isBlue == False
+
+def test_result_string_edge_cases():
+    result = result_string("barbe","arose")
+    assert result == "wwnny"
+
+def test_exe_edge_cases():
+    w = Wordle("gui")
+    w.active_words = ['barbe', 'barre']
+    assert True

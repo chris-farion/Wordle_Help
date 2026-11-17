@@ -568,12 +568,18 @@ def wrong(word_bank, schedule, duplicate_dict, non_yes):
             word_bank = temp
     return word_bank
 
+def eliminate_words(words, guess, result):
+    inp = (guess,result)
+    schedule,duplicates,non_yes = scheduler(*inp)
+    words = exe(words,schedule,duplicates,non_yes)
+    return words
+
 def scheduler(*components):
-    wordle_word = components[0].lower()
+    wordle_guess = components[0].lower()
     wordle_result = components[1].lower()
-    if not len(wordle_word) == len(wordle_result):
+    if not len(wordle_guess) == len(wordle_result):
         return
-    schedule, duplicates, non_yes = create_schedule_and_duplicates(wordle_word,wordle_result)
+    schedule, duplicates, non_yes = create_schedule_and_duplicates(wordle_guess,wordle_result)
     return schedule, duplicates, non_yes
 
 def create_schedule_and_duplicates(guess,result):
@@ -727,7 +733,7 @@ def result_string(answer,guess):
                 if index_result is not YES_RESULT:
                     ret[guess_index] = WRONG_RESULT
                     iters -= 1
-                    current_index += 1
+                current_index += 1
     result = "".join(ret)
     return result
 

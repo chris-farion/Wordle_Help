@@ -127,8 +127,9 @@ class Wordle:
                 print(f"Not a word with a length of {WORDLE_LENGTH}")
                 return
         try:
-            schedule,duplicates,non_yes = scheduler(*inp)
-            self.active_words = exe(self.active_words,schedule,duplicates,non_yes)
+            wordle_guess = inp[0].lower()
+            wordle_result = inp[1].lower()
+            self.active_words = eliminate_words(self.active_words,wordle_guess,wordle_result)
         except TypeError as e:
             print("Error code ->", e)
     def get_cmd_keywords(self):
