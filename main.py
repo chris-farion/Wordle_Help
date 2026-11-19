@@ -1,6 +1,6 @@
 from initialize import *
 
-debug = False
+debug = True
 
 if __name__ == "__main__":
     #print(f"✅❌❕")
@@ -8,7 +8,9 @@ if __name__ == "__main__":
         entry_point = "terminal"
         Wordle(entry_point)
     else:
-        pass
+        debug = Wordle("debug")
+        debug.eliminate("vakil","nnnwn")
+        debug.eliminate("rents","wwwwn")
 
 #https://wordlearchive.com/373
 #Suggest error below

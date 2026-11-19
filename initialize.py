@@ -4,7 +4,7 @@ class Wordle:
     def __init__(self,entry):
         self.all_words = load_5_letter_words()
         self.active_words = load_5_letter_words()
-        self.avail_letters = Available_Letters()
+        self.avail_letters = Index_Info()
         self.current_tree = Blue_Gold_Tree()
         letter_counts = collect_data(self.all_words)
         mean,stdev = stats(letter_counts)
@@ -18,6 +18,7 @@ class Wordle:
                 Command(["play"],0,0,["p"],"Play Wordle with a random word",self.play),
                 Command(["?"],0,0,["#","str"],"Suggest words from a full and current list",self.suggest),
                 Command(["help"],0,0,0,"Help menu",self.help),
+                Command(["len"],0,0,0,"View the number of remaining words",self.length),
         ]
         self.cmd = COMMANDS
         self.screen_num = 1
@@ -28,9 +29,12 @@ class Wordle:
     def help(self):
         for command in self.cmd:
             print(f"{command.description:<46}\t\t{command.keywords}")
+    def length(self):
+        print(f"{len(self.active_words)}")
+        return len(self.active_words)
     def reset(self):
         self.active_words = self.all_words
-        self.avail_letters = Available_Letters()
+        self.avail_letters = Index_Info()
         letter_counts = collect_data(self.all_words)
         mean,stdev = stats(letter_counts)
         self.stats = [mean,stdev]
@@ -88,10 +92,9 @@ class Wordle:
                     response_str += f"{guess[current_index]}"
             print(f"{response_str}")
         self.screen_num -= 1
-    def eliminate(self):
+    def eliminate(self,guess,result):
         try:
-            schedule,duplicates = scheduler(*inp)
-            self.active_words = exe(self.active_words,schedule,duplicates)
+            self.active_words = eliminate_words(self.active_words,guess,result)
         except TypeError as e:
             print("Error code ->", e)
     def loop(self):

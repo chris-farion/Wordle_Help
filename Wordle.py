@@ -68,18 +68,10 @@ class Rank_Node:
             prnt = self.parent.score
         return f"{self.score}-{color}-{prnt}-{self.left.score}-{self.right.score}"
 
-class Available_Letters:
+class Index_Info:
     def __init__(self):
-        self.viable = ["abcdefghijklmnopqrstuvwxyz"] * WORDLE_LENGTH
-        self.correct = 0
-    def _y(self,pos,letter):
-        self.viable[pos] = letter.lower()
-        self.correct += 1
-        return self
-    def _w(self,pos,letter):
-        self.viable[pos] = self.viable[pos].replace(letter,"")
-        self.correct += 1
-        return self
+        # 26 0s for each letter of the latin alphabet
+        self.letters = [1,2,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0] * WORDLE_LENGTH
 
 class Blue_Gold_Tree: # This is typically Red/Black pero soy hincha de Boca
     def __init__(self):
@@ -746,9 +738,5 @@ def create_dict(word):
             ret[letter].append(index)
     return ret
 
-#test = ["abcdefghijklmnopqrstuvwxyz"] * 5
-#print(test)
-#test = Available_Letters()
-#test._y(1,'B')
-#print(test.viable[1])
-#print(test.viable)
+a = Index_Info()
+print(a[1]go)
