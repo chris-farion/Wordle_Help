@@ -71,7 +71,28 @@ class Rank_Node:
 class Index_Info:
     def __init__(self):
         # 26 0s for each letter of the latin alphabet
-        self.letters = [1,2,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0] * WORDLE_LENGTH
+        temp = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+        letters = []
+        for row in range(WORDLE_LENGTH):
+            letters.append(temp.copy())
+        self.letters = letters
+    def __str__(self):
+        ret_str = "Current Data\n"
+        for row in range(WORDLE_LENGTH):
+            ret_str = ret_str + f"{self.letters[row]}\n"
+        return ret_str
+    def collect_data(self,words):
+        temp = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+        letters = []
+        for row in range(WORDLE_LENGTH):
+            letters.append(temp.copy())
+        self.letters = letters
+        del letters
+        del temp
+        for word in words:
+            for index,letter in enumerate(word):
+                char_val = ord(letter)-97
+                self.letters[index][char_val] += 1
 
 class Blue_Gold_Tree: # This is typically Red/Black pero soy hincha de Boca
     def __init__(self):
@@ -738,5 +759,8 @@ def create_dict(word):
             ret[letter].append(index)
     return ret
 
-a = Index_Info()
-print(a[1]go)
+#a = Index_Info()
+#print(a)
+#words = ["abcde","fghij","klmno","pqrst","uvwxy","zboca"]
+#a.collect_data(words)
+#print(a)
