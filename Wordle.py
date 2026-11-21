@@ -71,7 +71,7 @@ class Rank_Node:
 class Index_Info:
     def __init__(self):
         # 26 0s for each letter of the latin alphabet
-        temp = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+        temp = {'a':0,'b':0,'c':0,'d':0,'e':0,'f':0,'g':0,'h':0,'i':0,'j':0,'k':0,'l':0,'m':0,'n':0,'o':0,'p':0,'q':0,'r':0,'s':0,'t':0,'u':0,'v':0,'w':0,'x':0,'y':0,'z':0}
         letters = []
         for row in range(WORDLE_LENGTH):
             letters.append(temp.copy())
@@ -82,7 +82,7 @@ class Index_Info:
             ret_str = ret_str + f"{self.letters[row]}\n"
         return ret_str
     def collect_data(self,words):
-        temp = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+        temp = {'a':0,'b':0,'c':0,'d':0,'e':0,'f':0,'g':0,'h':0,'i':0,'j':0,'k':0,'l':0,'m':0,'n':0,'o':0,'p':0,'q':0,'r':0,'s':0,'t':0,'u':0,'v':0,'w':0,'x':0,'y':0,'z':0}
         letters = []
         for row in range(WORDLE_LENGTH):
             letters.append(temp.copy())
@@ -91,8 +91,32 @@ class Index_Info:
         del temp
         for word in words:
             for index,letter in enumerate(word):
-                char_val = ord(letter)-97
-                self.letters[index][char_val] += 1
+                self.letters[index][letter] += 1
+        for index in range(len(self.letters)):
+            for letter in list(self.letters[index].keys()):
+                if self.letters[index][letter] == 0:
+                    del self.letters[index][letter]
+        return self
+    def form_tree(self,words,scores,top):
+        tree = Blue_Gold_Tree()
+        for word in words:
+            score = self._get_score(word,scores)
+            if tree.nodes < top:
+                tree += Rank_Node(word,score)
+            else:
+                lowest_score = tree._in_order_successor(tree.root)
+                if score > lowest_score.score:
+                    tree -= lowest_score
+                    tree += Rank_Node(word,score)
+        return tree
+    def _get_score(self,word,scores):
+        score = 0
+        for index,letter in enumerate(word):
+            if letter in scores[index]:
+                score += scores[index][letter]
+            else:
+                score += scores[index]["0"]
+        return score
 
 class Blue_Gold_Tree: # This is typically Red/Black pero soy hincha de Boca
     def __init__(self):
@@ -516,13 +540,10 @@ def yes(word_bank, schedule, duplicate_dict):
         word_bank = merge_sort_position(word_bank,index)
         first,last = find_range(word_bank, letter, index)
         word_bank = include_range(word_bank,first,last)
-        #print(f"{letter.upper()} - [{first}:{last}) @ {index+1}")
-        print(f"{letter.upper()} - Y @ {index+1}")
     return word_bank
 
 def no(word_bank, schedule, duplicate_dict, positions):
     for pos in positions:
-        print(f"Start eliminating @ {pos+1}")
         word_bank = merge_sort_position(word_bank,pos)
         #Go through NOs first
         for each_no in schedule[NO_RESULT]:
@@ -535,8 +556,6 @@ def no(word_bank, schedule, duplicate_dict, positions):
                     continue
             first,last = find_range(word_bank,letter, pos)
             word_bank = exclude_range(word_bank,first,last)
-            #print(f"{letter.upper()} - [:{first})[{last}:)")
-            print(f"{letter.upper()} - N @ {pos + 1}")
         #Go through WRONGs next
         for each_wrong in schedule[WRONG_RESULT]:
             letter = each_wrong.info[ARRAY_LETTER_CHAR]
@@ -548,8 +567,6 @@ def no(word_bank, schedule, duplicate_dict, positions):
                     continue
             first,last = find_range(word_bank,letter, pos)
             word_bank = exclude_range(word_bank,first,last)
-            #print(f"{letter.upper()} - [:{first})[{last}:)")
-            print(f"{letter.upper()} - N @ {pos + 1}")
     return word_bank
 
 def wrong_exception(node):
@@ -563,7 +580,6 @@ def wrong_exception(node):
 def wrong(word_bank, schedule, duplicate_dict, non_yes):
     for each_wrong in schedule[WRONG_RESULT]:
         letter = each_wrong.info[1]
-        print(f"Searching {letter.upper()} in remaining words...")
         num_in_guess = duplicate_dict[letter][DUPLICATE_INFO][NUM_IN_GUESS]
         num_in_result = duplicate_dict[letter][DUPLICATE_INFO][NUM_IN_RESULT]
         duplicate_catch = num_in_guess == num_in_result
@@ -758,9 +774,3 @@ def create_dict(word):
         else:
             ret[letter].append(index)
     return ret
-
-#a = Index_Info()
-#print(a)
-#words = ["abcde","fghij","klmno","pqrst","uvwxy","zboca"]
-#a.collect_data(words)
-#print(a)

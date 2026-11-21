@@ -51,21 +51,32 @@ class Wordle:
         if options and options[0].isnumeric():
             top = int(options[0])
         letter_counts = collect_data(self.active_words)
-        mean,stdev = stats(letter_counts)
-        self.stats = [mean,stdev]
-        self.scores = normalize(letter_counts,mean,stdev)
-        if options and not options[0].isnumeric():
-            score = get_score(options[0],self.scores)
-            print(f"{options[0]} = {score}")
-            return
-        print(f"Mean:    {mean:0.4f}\nStdev.P: {stdev:0.4f}")
-        dict_sorted = dict(sorted(self.scores.items(), key=lambda item: item[1],reverse=True))
-        print(f"{dict_sorted}")
-        suggestions = formulate_tree(self.all_words,self.scores,top)
-        suggestions_from_current = formulate_tree(self.active_words,self.scores,top)
-        print_top_answers(suggestions.root)
-        print("------------")
-        print_top_answers(suggestions_from_current.root)
+        if letter_counts:
+            mean,stdev = stats(letter_counts)
+            self.stats = [mean,stdev]
+            self.scores = normalize(letter_counts,mean,stdev)
+            if options and not options[0].isnumeric():
+                score = get_score(options[0],self.scores)
+                print(f"{options[0]} = {score}")
+                return
+            print(f"Mean:    {mean:0.4f}\nStdev.P: {stdev:0.4f}")
+            dict_sorted = dict(sorted(self.scores.items(), key=lambda item: item[1],reverse=True))
+            print(f"{dict_sorted}")
+            suggestions = formulate_tree(self.all_words,self.scores,top)
+            suggestions_from_current = formulate_tree(self.active_words,self.scores,top)
+            print_top_answers(suggestions.root)
+            print("------------")
+            print_top_answers(suggestions_from_current.root)
+        else: # anagrams fall into this
+            self.avail_letters.collect_data(self.active_words)
+            for index in range(len(self.avail_letters.letters)):
+                mean,stdev = stats(self.avail_letters.letters[index])
+                self.avail_letters.letters[index] = normalize(self.avail_letters.letters[index],mean,stdev)
+            suggestions = self.avail_letters.form_tree(self.all_words,self.avail_letters.letters,12)
+            suggestions_from_current = self.avail_letters.form_tree(self.active_words,self.avail_letters.letters,12)
+            print_top_answers(suggestions.root)
+            print("------------")
+            print_top_answers(suggestions_from_current.root)
     def play(self,selection=""):
         self.screen_num += 1
         if selection != "":
