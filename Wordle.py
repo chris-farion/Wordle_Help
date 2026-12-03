@@ -95,7 +95,8 @@ class Index_Info:
         for index in range(len(self.letters)):
             for letter in list(self.letters[index].keys()):
                 if self.letters[index][letter] == 0:
-                    del self.letters[index][letter]
+                    pass
+#                    del self.letters[index][letter]
         return self
     def form_tree(self,words,scores,top):
         tree = Blue_Gold_Tree()
@@ -110,6 +111,30 @@ class Index_Info:
                     tree += Rank_Node(word,score)
         return tree
     def _get_score(self,word,scores):
+        score = 0
+        word_dict = create_dict(word)
+        for key in word_dict.keys():
+            zero_stack = []
+            max_stack = []
+            if len(word_dict[key]) == 1:
+                index = word_dict[key].pop()
+                score += scores[index][key]
+            else:
+                for index in word_dict[key]:
+                    zero_stack.append(scores[index]['0'])
+                    max_stack.append(scores[index][key])
+                max = float("-inf")
+                spot = float("-inf")
+                for index,value in enumerate(max_stack):
+                    if max_stack[index] > max:
+                        max = max_stack[index]
+                        spot = index
+                delete_max = zero_stack.pop(index)
+                for num in zero_stack:
+                    score += num
+                score += max
+        return score
+    def _get_score_original(self,word,scores):
         score = 0
         for index,letter in enumerate(word):
             if letter in scores[index]:
@@ -774,3 +799,10 @@ def create_dict(word):
         else:
             ret[letter].append(index)
     return ret
+
+def print_by_cols(*data):
+    pass
+
+a = "other\nposts\narose\n"
+b = "cooks\nasker\nneovm\nother\n"
+print_by_cols(a,b)
